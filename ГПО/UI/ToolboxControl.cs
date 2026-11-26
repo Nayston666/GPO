@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -159,38 +159,30 @@ namespace MathApp.UI
 
 
             Add(tree, "Математика", new [] {
-
                 "Сложение", "Вычитание", "Умножение", "Деление",
-
-                "Интегратор", "Дифференциатор", "Интерполятор",
-
-                "Файловый ввод/вывод"
-
+                "Интегратор", "Дифференциатор", "Интерполятор"
             });
 
             Add(tree, "Генераторы", new [] {
-
                 "Генератор синусоиды", "Трапециевидный сигнал", "Меандр",
-
                 "Треугольный импульс", "Единичный сигнал", "Постоянный сигнал"
-
             });
 
-            Add(tree, "Фильтры и обратная связь", new [] {
+            Add(tree, "Фильтры и модели", new [] {
+                "Нелинейная инерционная модель первого порядка"
+            });
 
-                "Нелинейный фильтр 1 порядка", "Обратная связь"
+            Add(tree, "Антенны", new [] { "Антенна" });
 
+            Add(tree, "Среда распространения", new [] { "Канал", "Объект" });
+
+            Add(tree, "Специальные блоки", new [] {
+                "Обратная связь", "Файловый ввод/вывод"
             });
 
             Add(tree, "Визуализация", includeCombined
                 ? new [] { "График", "Объединение графиков" }
                 : new [] { "График" });
-
-            Add(tree, "Специальные блоки", new [] {
-
-                "Усилитель", "Антенна", "Канал", "Объект", "АЦП"
-
-            });
 
             Add(tree, "Структура", new [] { "Подсистема" });
 
@@ -236,7 +228,7 @@ namespace MathApp.UI
 
         {
 
-            var folder = new TreeNode("📁 " + category) { NodeFont = new Font("Segoe UI", 9, FontStyle.Bold) };
+            var folder = new TreeNode("📁 " + category + "   ") { NodeFont = new Font("Segoe UI", 9, FontStyle.Bold) };
 
             foreach (string name in names)
 

@@ -839,7 +839,7 @@ namespace MathApp.UI
                 case ToolType.Object: return "🎯 Объект (РЛС)";
                 case ToolType.ADC: return "🔢 АЦП";
                 case ToolType.NonlinearFirstOrderFilter:
-                    return "НРФ1П Нелинейный фильтр";                case ToolType.SubSystem: return "🧩 Подсистема";
+                    return "Нелинейная инерционная модель первого порядка";                case ToolType.SubSystem: return "🧩 Подсистема";
                 default: return "Блок";
             }
         }
@@ -985,7 +985,7 @@ namespace MathApp.UI
             {
                 var filesTitle = new Label
                 {
-                    Text = "Характеристики фильтра (.txt)",
+                    Text = "Характеристики модели (.txt)",
                     Location = new Point(10, yPos),
                     Width = 250,
                     Height = 24,

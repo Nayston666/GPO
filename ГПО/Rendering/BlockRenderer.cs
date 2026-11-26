@@ -120,7 +120,7 @@ namespace MathApp.Rendering
             else if (tool.Type == ToolType.NonlinearFirstOrderFilter)
             {
                 DrawCenteredText(
-                    g, "НРФ1П",
+                    g, "НИМ1П",
                     new Font("Segoe UI", 12, FontStyle.Bold),
                     Brushes.DarkBlue, rect);
 
@@ -488,6 +488,59 @@ namespace MathApp.Rendering
             }
         }
 
+        public void DrawChartToolEnhanced(Graphics g, MathTool tool, MathTool selectedTool)
+        {
+            Rectangle rect = new Rectangle(tool.Position, tool.Size);
+
+            using (var backBrush = new SolidBrush(Color.FromArgb(248, 249, 252)))
+                g.FillRectangle(backBrush, rect);
+
+            using (var borderPen = new Pen(selectedTool == tool ? Color.FromArgb(0, 120, 215) : Color.FromArgb(180, 180, 180), selectedTool == tool ? 2 : 1))
+                g.DrawRectangle(borderPen, rect);
+
+            DrawBlockId(g, rect, tool.BlockId);
+
+            Rectangle iconRect = new Rectangle(rect.X + 18, rect.Y + 18, rect.Width - 36, rect.Height - 42);
+            using (var axisPen = new Pen(Color.FromArgb(90, 110, 130), 2))
+            using (var linePen = new Pen(Color.FromArgb(0, 95, 184), 2))
+            {
+                int left = iconRect.Left;
+                int right = iconRect.Right;
+                int top = iconRect.Top;
+                int bottom = iconRect.Bottom;
+
+                g.DrawLine(axisPen, left, bottom, right, bottom);
+                g.DrawLine(axisPen, left, bottom, left, top);
+
+                Point[] pts = new Point[]
+                {
+                    new Point(left + 4,  bottom - 8),
+                    new Point(left + 16, bottom - 18),
+                    new Point(left + 30, bottom - 12),
+                    new Point(left + 46, bottom - 30),
+                    new Point(left + 62, bottom - 22),
+                    new Point(right - 4, top + 8)
+                };
+                g.DrawLines(linePen, pts);
+
+                foreach (var p in pts)
+                {
+                    g.FillEllipse(Brushes.White, p.X - 3, p.Y - 3, 6, 6);
+                    g.DrawEllipse(linePen, p.X - 3, p.Y - 3, 6, 6);
+                }
+            }
+
+            using (var titleFont = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            {
+                var labelRect = new RectangleF(rect.X + 6, rect.Bottom - 20, rect.Width - 12, 14);
+                var sf = new StringFormat
+                {
+                    Alignment = StringAlignment.Center,
+                    LineAlignment = StringAlignment.Center
+                };
+                g.DrawString("ГРАФИК", titleFont, Brushes.DarkSlateGray, labelRect, sf);
+            }
+        }
         public Size CalculateSubSystemSize(SubSystemData data)
         {
             if (data == null) return new Size(180, 120);

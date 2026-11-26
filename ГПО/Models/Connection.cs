@@ -23,6 +23,9 @@ namespace MathApp.Models
         public int TargetPortIndex { get; set; } = 0;       // КТО ТРОНЕТ ЭТО  - ПЕРЕСТАНЕТ РАБОТАТЬ
         public int SourcePortIndex { get; set; } = 0;       // И ЭТО ТОЖЕ
 
+        /// <summary>Координата вертикального участка провода; null означает автоматическую прокладку.</summary>
+        public int? BendX { get; set; }
+
         /// <summary>Текущее значение, передаваемое по соединению</summary>
         public double? CurrentValue { get; set; }
 

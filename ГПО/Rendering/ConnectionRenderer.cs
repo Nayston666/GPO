@@ -30,12 +30,14 @@ namespace MathApp.Rendering
 
             _shadowPen.StartCap = LineCap.Round;
             _shadowPen.EndCap = LineCap.Round;
-            DrawCurve(g, _shadowPen, shadowStart, shadowEnd);
+            var path = GetRoute(conn, source, target);
+            var shadowPath = path.Select(p => new Point(p.X + 2, p.Y + 2)).ToArray();
+            g.DrawLines(_shadowPen, shadowPath);
 
             // Основная линия
             _connectionPen.StartCap = LineCap.Round;
             _connectionPen.EndCap = LineCap.ArrowAnchor;
-            DrawCurve(g, _connectionPen, start, end);
+            g.DrawLines(_connectionPen, path);
 
             // Отображение значения
             if (conn.CurrentValue.HasValue)
@@ -56,7 +58,10 @@ namespace MathApp.Rendering
             _tempConnectionPen.StartCap = LineCap.Round;
             _tempConnectionPen.EndCap = LineCap.Round;
 
-            DrawCurve(g, _tempConnectionPen, start, endPoint);
+            var bendX = start.X + (endPoint.X - start.X) / 2;
+            g.DrawLines(_tempConnectionPen, new [] {
+                start, new Point(bendX, start.Y), new Point(bendX, endPoint.Y), endPoint
+            });
         }
 
         /// <summary>
@@ -77,11 +82,17 @@ namespace MathApp.Rendering
             }
         }
 
-        private static void DrawCurve(Graphics g, Pen pen, Point start, Point end)
+        public static Point[] GetRoute(Connection conn, MathTool source, MathTool target)
         {
-            Point mid1 = new Point(start.X + 50, start.Y);
-            Point mid2 = new Point(end.X - 50, end.Y);
-            g.DrawBezier(pen, start, mid1, mid2, end);
+            var start = GetOutputPoint(source, conn);
+            var end = GetInputPoint(target, conn);
+            int bendX = conn.BendX ?? (start.X + (end.X - start.X) / 2);
+            return new[] {
+                start,
+                new Point(bendX, start.Y),
+                new Point(bendX, end.Y),
+                end
+            };
         }
 
         private static void DrawValue(Graphics g, double value, Point start, Point end)

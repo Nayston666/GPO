@@ -12,3 +12,17 @@ C:\Users\User\Documents\GitHub\GPO\ГПО\obj\Release\ГПО.exe.manifest
 C:\Users\User\Documents\GitHub\GPO\ГПО\obj\Release\ГПО.application
 C:\Users\User\Documents\GitHub\GPO\ГПО\obj\Release\ГПО.exe
 C:\Users\User\Documents\GitHub\GPO\ГПО\obj\Release\ГПО.pdb
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\bin\Release\ГПО.exe.config
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\bin\Release\ГПО.exe.manifest
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\bin\Release\ГПО.application
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\bin\Release\ГПО.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\bin\Release\ГПО.pdb
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.csproj.AssemblyReference.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\MathApp.Form1.resources
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.Properties.Resources.resources
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.csproj.GenerateResource.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.csproj.CoreCompileInputs.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.exe.manifest
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.application
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\ГПО\obj\Release\ГПО.pdb

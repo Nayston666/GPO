@@ -43,6 +43,7 @@ namespace MathApp
         private bool isConnecting = false;
         private ConnectionPoint? sourceConnectionPoint = null;
         private Point tempConnectionEnd;
+        private Connection draggedConnection = null;
 
         private Dictionary<Guid, GraphForm> graphWindows = new Dictionary<Guid, GraphForm>();
         private PropertyPanel propertyPanel;
@@ -238,14 +239,14 @@ namespace MathApp
                 tool = new MathTool { Position = realPos, Type = ToolType.Operation, Operation = MathOperation.Interpolator, Size = new Size(140, 100), Name = "Интерполятор", InterpolationPoints = new List<PointF>() };
                 for (int i = 0; i <= 10; i++) tool.InterpolationPoints.Add(new PointF(i / 2f, (float)Math.Sin(i / 2f)));
             }
-            else if (toolType.Contains("Нелинейный фильтр"))
+            else if (toolType.Contains("Нелинейная инерционная модель"))
             {
                 tool = new MathTool
                 {
                     Position = realPos,
                     Type = ToolType.NonlinearFirstOrderFilter,
                     Size = new Size(170, 100),
-                    Name = "Нелинейный фильтр 1 порядка",
+                    Name = "Нелинейная инерционная модель первого порядка",
                     FilterKVH = new List<FilterPoint>(),
                     FilterVAH = new List<FilterPoint>()
                 };
@@ -260,18 +261,14 @@ namespace MathApp
                 tool = new MathTool { Position = realPos, Type = ToolType.Chart, Size = new Size(160, 80), Name = $"График {whiteboardTools.Count + 1}" };
             else if (toolType.Contains("Подсистема"))
                 tool = new MathTool { Position = realPos, Type = ToolType.SubSystem, Size = new Size(180, 120), Name = $"Подсистема {whiteboardTools.Count + 1}", SubSystemData = new SubSystemData { Name = $"Подсистема {whiteboardTools.Count + 1}", InternalTools = new List<MathTool>(), InternalConnections = new List<Connection>(), InputPorts = new List<SubSystemPort>(), OutputPorts = new List<SubSystemPort>() } };
-            else if (toolType.Contains("Усилитель"))
-                tool = new MathTool { Position = realPos, Type = ToolType.Amplifier, Size = new Size(80, 80), Name = "Усилитель", Gain = 10 };
             else if (toolType.Contains("Антенна"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Antenna, Size = new Size(100, 80), Name = "Антенна", Gain = 10, EffectiveArea = 0.1 };
             else if (toolType.Contains("Канал"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Channel, Size = new Size(100, 80), Name = "Канал", Distance = 1000, Attenuation = 0.01 };
             else if (toolType.Contains("Объект"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
-            else if (toolType.Contains("АЦП"))
-                tool = new MathTool { Position = realPos, Type = ToolType.ADC, Size = new Size(100, 80), Name = "АЦП", BitResolution = 12, SamplingRate = 10000, QuantizationStep = 0.001, DynamicRange = 120 };
 
-            if (tool != null)
+if (tool != null)
             {
                 tool.BlockId = _nextBlockId++;
                 whiteboardTools.Add(tool);
@@ -310,7 +307,7 @@ namespace MathApp
             foreach (var tool in whiteboardTools)
             {
                 if (tool.Type == ToolType.Chart)
-                    blockRenderer.DrawChartTool(g, tool, selectedTool);
+                    blockRenderer.DrawChartToolEnhanced(g, tool, selectedTool);
                 else if (tool.Type == ToolType.Generator)
                     blockRenderer.DrawSineTool(g, tool, selectedTool, 0);
                 else if (tool.Type == ToolType.SubSystem)
@@ -334,6 +331,24 @@ namespace MathApp
         }
 
         // ============ ОБРАБОТКА МЫШИ ============
+        private Connection FindWireAt(Point location)
+        {
+            foreach (var connection in connections.AsEnumerable().Reverse())
+            {
+                var from = whiteboardTools.FirstOrDefault(t => t.Id == connection.SourceToolId);
+                var to = whiteboardTools.FirstOrDefault(t => t.Id == connection.TargetToolId);
+                if (from == null || to == null) continue;
+                var points = ConnectionRenderer.GetRoute(connection, from, to);
+                int x = points[1].X;
+                int minY = Math.Min(points[1].Y, points[2].Y);
+                int maxY = Math.Max(points[1].Y, points[2].Y);
+                if (Math.Abs(location.X - x) <= 7 &&
+                    location.Y >= minY - 8 && location.Y <= maxY + 8)
+                    return connection;
+            }
+            return null;
+        }
+
         private void WorkArea_MouseDown(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
@@ -367,7 +382,14 @@ namespace MathApp
                         dragStartPoint = new Point(realPos.X - draggedTool.Position.X, realPos.Y - draggedTool.Position.Y);
                         needsRedraw = true;
                     }
-                    else SelectTool(null);
+                    else
+                    {
+                        draggedConnection = FindWireAt(realPos);
+                        if (draggedConnection != null)
+                            workArea.Cursor = Cursors.SizeWE;
+                        else
+                            SelectTool(null);
+                    }
                 }
             }
             else if (e.Button == MouseButtons.Right)
@@ -388,7 +410,12 @@ namespace MathApp
         private void WorkArea_MouseMove(object sender, MouseEventArgs e)
         {
             var realPos = ((DoubleBufferedPanel)workArea).GetRealMouseLocation(e.Location);
-            if (isDragging && draggedTool != null)
+            if (draggedConnection != null)
+            {
+                draggedConnection.BendX = realPos.X;
+                needsRedraw = true;
+            }
+            else if (isDragging && draggedTool != null)
             {
                 draggedTool.Position = new Point(realPos.X - dragStartPoint.X, realPos.Y - dragStartPoint.Y);
                 needsRedraw = true;
@@ -402,6 +429,12 @@ namespace MathApp
 
         private void WorkArea_MouseUp(object sender, MouseEventArgs e)
         {
+            if (draggedConnection != null)
+            {
+                draggedConnection = null;
+                workArea.Cursor = Cursors.Default;
+                needsRedraw = true;
+            }
             if (isDragging)
             {
                 isDragging = false;
