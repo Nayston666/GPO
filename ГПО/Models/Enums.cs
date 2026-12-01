@@ -39,7 +39,9 @@ namespace MathApp.Models
         SubSystem,      // Подсистема
         Port,           // Порт
         FeedbackDelay,  // Обратная связь: задержка в один отсчёт
-        CombinedChart   // Наложение ранее рассчитанных графиков
+        CombinedChart,  // Наложение ранее рассчитанных графиков
+        TransmittingAntenna,
+        ReceivingAntenna
     }
 
     public enum InputType

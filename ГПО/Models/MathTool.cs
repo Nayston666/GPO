@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Numerics;
 
 namespace MathApp.Models
 {
@@ -22,6 +23,11 @@ namespace MathApp.Models
 
         public List<double> ValueHistory { get; set; } = new List<double>();
         public int MaxHistorySize { get; set; } = 200;
+
+        // Authoritative complex history for diagrams using the new antenna engine.
+        public List<Complex> ComplexHistory { get; } = new List<Complex>();
+        public Complex? ComplexLastResult { get; set; }
+        public Dictionary<int, Complex> ComplexOutputPortResults { get; } = new Dictionary<int, Complex>();
 
         // References to individual chart blocks; no signal copies are stored.
         public List<Guid> CombinedChartIds { get; set; } = new List<Guid>();
@@ -53,6 +59,8 @@ namespace MathApp.Models
 
         // Антенна
         public double EffectiveArea { get; set; } = 0.1;
+        public double AntennaResistance { get; set; } = 50.0;
+        public string AntennaCharacteristicPath { get; set; } = "";
 
         // Канал
         public double Distance { get; set; } = 1000.0;
@@ -109,7 +117,11 @@ namespace MathApp.Models
                 ValueHistory.RemoveRange(0, ValueHistory.Count - MaxHistorySize);
         }
 
-        public void ClearHistory() => ValueHistory.Clear();
+        public void ClearHistory()
+        {
+            ValueHistory.Clear();
+            ComplexHistory.Clear();
+        }
 
         public List<double> GetRecentHistory(int count)
         {
@@ -120,6 +132,9 @@ namespace MathApp.Models
         public void ResetState()
         {
             LastResult = null;
+            ComplexLastResult = null;
+            ComplexHistory.Clear();
+            ComplexOutputPortResults.Clear();
             FeedbackStoredValue = 0.0;
             IntegralValue = 0;
             PreviousInput = 0;

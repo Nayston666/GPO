@@ -458,7 +458,7 @@ namespace MathApp.Core
             return sorted.Last().Y;
         }
 
-        private double ProcessNonlinearFirstOrderFilter(MathTool tool, double input)
+        internal double ProcessNonlinearFirstOrderFilter(MathTool tool, double input)
         {
             double dt = TimeStep;
             if (dt <= 0.0 || double.IsNaN(dt) || double.IsInfinity(dt))

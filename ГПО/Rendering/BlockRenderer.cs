@@ -158,9 +158,9 @@ namespace MathApp.Rendering
             else
                 DrawCenteredText(g, GetOperationIcon(tool.Operation), _iconFont, Brushes.DarkBlue, rect);
 
-            if (tool.LastResult.HasValue)
+            if (tool.ComplexLastResult.HasValue || tool.LastResult.HasValue)
             {
-                string valueText = $"= {tool.LastResult.Value:F2}";
+                string valueText = tool.ComplexLastResult.HasValue ? "= " + MathApp.Core.AntennaSignal.Display(tool.ComplexLastResult.Value) : $"= {tool.LastResult.Value:F2}";
                 var valueRect = new Rectangle(rect.X, rect.Y + rect.Height - 20, rect.Width, 15);
                 DrawCenteredText(g, valueText, _valueFont, Brushes.DarkGreen, valueRect);
             }

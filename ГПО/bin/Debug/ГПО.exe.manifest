@@ -42,14 +42,14 @@
     </dependentAssembly>
   </dependency>
   <dependency>
-    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="ГПО.exe" size="177648">
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="ГПО.exe" size="199664">
       <assemblyIdentity name="ГПО" version="1.0.0.0" language="neutral" processorArchitecture="msil" />
       <hash>
         <dsig:Transforms>
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>CBnneJ3PXnQaNbv460VUVAsAi1CgwXdNVdVeAZCVrVQ=</dsig:DigestValue>
+        <dsig:DigestValue>816/dvd8QeE9dH1vCJpywr1kt+7UrAws8wymsyaphnw=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>

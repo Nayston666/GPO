@@ -28,6 +28,8 @@ namespace MathApp.Models
 
         /// <summary>Текущее значение, передаваемое по соединению</summary>
         public double? CurrentValue { get; set; }
+        // Complex transport value in antenna diagrams; null in legacy real-only runs.
+        public System.Numerics.Complex? ComplexCurrentValue { get; set; }
 
         /// <summary>
         /// Проверяет, является ли соединение валидным

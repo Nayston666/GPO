@@ -391,6 +391,8 @@ namespace MathApp.UI
             if (type.Contains("Подсистема"))
                 return new MathTool { Position = position, Type = ToolType.SubSystem, Size = new Size(180, 120), Name = "Подсистема", SubSystemData = new SubSystemData { Name = "Подсистема", InternalTools = new List<MathTool>(), InternalConnections = new List<Connection>(), InputPorts = new List<SubSystemPort>(), OutputPorts = new List<SubSystemPort>() } };
             if (type.Contains("Усилитель")) return new MathTool { Position = position, Type = ToolType.Amplifier, Size = new Size(80, 80), Name = "Усилитель", Gain = 10 };
+            if (type == "Передающая антенна" || type == "Принимающая антенна")
+                return new MathTool { Position = position, Type = type == "Передающая антенна" ? ToolType.TransmittingAntenna : ToolType.ReceivingAntenna, Size = new Size(180, 95), Name = type };
             if (type.Contains("Антенна")) return new MathTool { Position = position, Type = ToolType.Antenna, Size = new Size(100, 80), Name = "Антенна", Gain = 10, EffectiveArea = 0.1 };
             if (type.Contains("Канал")) return new MathTool { Position = position, Type = ToolType.Channel, Size = new Size(100, 80), Name = "Канал", Distance = 1000, Attenuation = 0.01 };
             if (type.Contains("Объект")) return new MathTool { Position = position, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
@@ -449,6 +451,8 @@ namespace MathApp.UI
                 case ToolType.SubSystem: _blockRenderer.DrawSubSystemTool(g, tool, _selectedTool); break;
                 case ToolType.Generator: _blockRenderer.DrawSineTool(g, tool, _selectedTool, 0); break;
                 case ToolType.Amplifier: _blockRenderer.DrawAmplifierTool(g, tool, _selectedTool); break;
+                case ToolType.TransmittingAntenna:
+                case ToolType.ReceivingAntenna:
                 case ToolType.Antenna: _blockRenderer.DrawAntennaTool(g, tool, _selectedTool); break;
                 case ToolType.Channel: _blockRenderer.DrawChannelTool(g, tool, _selectedTool); break;
                 case ToolType.Object: _blockRenderer.DrawObjectTool(g, tool, _selectedTool); break;

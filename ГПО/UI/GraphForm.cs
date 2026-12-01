@@ -143,6 +143,19 @@ namespace MathApp.UI
                 _stepStyle);
         }
 
+        public void SetComplexSignal(IReadOnlyList<System.Numerics.Complex> signal,
+            double dt, double duration, bool stepStyle = false)
+        {
+            if (signal == null || signal.Count == 0) return;
+            var real = signal.Select(v => v.Real).ToList();
+            SetSignal(real, dt, duration, stepStyle);
+            if (MathApp.Core.AntennaSignal.HasImaginary(signal))
+            {
+                var imag = signal.Select(v => v.Imaginary).ToList();
+                _graphPanel.SetMultipleSignals(new List<IReadOnlyList<double>> { real, imag }, new[] { "Re", "Im" });
+            }
+        }
+
         public void SetMultipleSignals(IReadOnlyList<IReadOnlyList<double>> signals,
             IReadOnlyList<string> labels, double dt, double duration)
         {

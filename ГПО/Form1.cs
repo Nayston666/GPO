@@ -261,6 +261,8 @@ namespace MathApp
                 tool = new MathTool { Position = realPos, Type = ToolType.Chart, Size = new Size(160, 80), Name = $"График {whiteboardTools.Count + 1}" };
             else if (toolType.Contains("Подсистема"))
                 tool = new MathTool { Position = realPos, Type = ToolType.SubSystem, Size = new Size(180, 120), Name = $"Подсистема {whiteboardTools.Count + 1}", SubSystemData = new SubSystemData { Name = $"Подсистема {whiteboardTools.Count + 1}", InternalTools = new List<MathTool>(), InternalConnections = new List<Connection>(), InputPorts = new List<SubSystemPort>(), OutputPorts = new List<SubSystemPort>() } };
+            else if (toolType == "Передающая антенна" || toolType == "Принимающая антенна")
+                tool = new MathTool { Position = realPos, Type = toolType == "Передающая антенна" ? ToolType.TransmittingAntenna : ToolType.ReceivingAntenna, Size = new Size(180, 95), Name = toolType };
             else if (toolType.Contains("Антенна"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Antenna, Size = new Size(100, 80), Name = "Антенна", Gain = 10, EffectiveArea = 0.1 };
             else if (toolType.Contains("Канал"))
@@ -314,7 +316,7 @@ if (tool != null)
                     blockRenderer.DrawSubSystemTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.Amplifier)
                     blockRenderer.DrawAmplifierTool(g, tool, selectedTool);
-                else if (tool.Type == ToolType.Antenna)
+                else if (tool.Type == ToolType.Antenna || AntennaSimulation.IsAntenna(tool.Type))
                     blockRenderer.DrawAntennaTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.Channel)
                     blockRenderer.DrawChannelTool(g, tool, selectedTool);
@@ -412,19 +414,27 @@ if (tool != null)
             var realPos = ((DoubleBufferedPanel)workArea).GetRealMouseLocation(e.Location);
             if (draggedConnection != null)
             {
+                if (draggedConnection.BendX == realPos.X) return;
                 draggedConnection.BendX = realPos.X;
-                needsRedraw = true;
             }
             else if (isDragging && draggedTool != null)
             {
-                draggedTool.Position = new Point(realPos.X - dragStartPoint.X, realPos.Y - dragStartPoint.Y);
-                needsRedraw = true;
+                var position = new Point(realPos.X - dragStartPoint.X, realPos.Y - dragStartPoint.Y);
+                if (draggedTool.Position == position) return;
+                draggedTool.Position = position;
             }
             else if (isConnecting)
             {
+                if (tempConnectionEnd == e.Location) return;
                 tempConnectionEnd = e.Location;
-                needsRedraw = true;
             }
+            else
+                return;
+
+            // Queue a buffered repaint immediately, as in the subsystem editor.
+            // Do not wait for the next WinForms timer tick or force synchronous painting.
+            needsRedraw = false;
+            workArea.Invalidate();
         }
 
         private void WorkArea_MouseUp(object sender, MouseEventArgs e)
@@ -499,6 +509,9 @@ if (tool != null)
             var ready = selected.Where(t => t.ValueHistory != null && t.ValueHistory.Count > 0).ToList();
             if (ready.Count == 0)
             {
+                GraphForm emptyGraph;
+                if (graphWindows.TryGetValue(combined.Id, out emptyGraph) && !emptyGraph.IsDisposed)
+                    emptyGraph.SetSignal(Array.Empty<double>(), calculator.TimeStep, calculator.SimulationDuration);
                 if (showMessage) MessageBox.Show("Выберите графики и запустите моделирование. Пока нет рассчитанных данных.",
                     "Объединение графиков", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -521,8 +534,20 @@ if (tool != null)
                 graph.Show();
                 graphWindows[combined.Id] = graph;
             }
-            var traces = ready.Select(t => (IReadOnlyList<double>)t.ValueHistory).ToList();
-            var names = ready.Select(t => t.Name + " (#" + t.BlockId + ")").ToList();
+            var traces = new List<IReadOnlyList<double>>();
+            var names = new List<string>();
+            foreach (var t in ready)
+            {
+                string label = t.Name + " (#" + t.BlockId + ")";
+                bool complex = AntennaSignal.HasImaginary(t.ComplexHistory);
+                traces.Add(t.ValueHistory);
+                names.Add(complex ? label + " Re" : label);
+                if (complex)
+                {
+                    traces.Add(t.ComplexHistory.Select(v => v.Imaginary).ToList());
+                    names.Add(label + " Im");
+                }
+            }
             graph.SetMultipleSignals(traces, names, 1.0 / samplingRate, duration);
         }
 
@@ -1029,7 +1054,7 @@ if (tool != null)
             {
                 // 2. Сброс состояния
                 calculator.ResetAll(whiteboardTools);
-                foreach (var c in connections) c.CurrentValue = null;
+                AntennaSimulation.ClearWireValues(whiteboardTools, connections);
 
                 // 3. dt для интеграторов / дифференциаторов
                 foreach (var t in whiteboardTools)
@@ -1044,6 +1069,12 @@ if (tool != null)
                 calculator.TimeStep = dt;
                 calculator.SimulationDuration = duration;
 
+                if (AntennaSimulation.ContainsAntennas(whiteboardTools))
+                {
+                    AntennaSimulation.Run(calculator, whiteboardTools, connections, totalSamples);
+                }
+                else
+                {
                 // 4. Привязка графиков к источникам
                 var chartBindings = new List<Tuple<MathTool, MathTool, Connection>>();
                 foreach (var chart in whiteboardTools.Where(t => t.Type == ToolType.Chart))
@@ -1095,6 +1126,8 @@ if (tool != null)
                         chart.CurrentValue = value;
                     }
                 }
+
+                } // Legacy real-only calculation
 
                 sw.Stop();
                 System.Diagnostics.Debug.WriteLine(
@@ -1181,6 +1214,7 @@ if (tool != null)
                 if (chart.ValueHistory == null ||
                     chart.ValueHistory.Count == 0)
                 {
+                    gf.SetSignal(Array.Empty<double>(), dt, duration);
                     continue;
                 }
 
@@ -1208,11 +1242,10 @@ if (tool != null)
                     source.Type == ToolType.Generator &&
                     source.Waveform == GeneratorWaveform.Step;
 
-                gf.SetSignal(
-                    chart.ValueHistory,
-                    dt,
-                    duration,
-                    stepStyle);
+                if (chart.ComplexHistory.Count > 0)
+                    gf.SetComplexSignal(chart.ComplexHistory, dt, duration, stepStyle);
+                else
+                    gf.SetSignal(chart.ValueHistory, dt, duration, stepStyle);
             }
         }
 

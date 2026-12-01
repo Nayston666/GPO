@@ -835,6 +835,8 @@ namespace MathApp.UI
                 case ToolType.CombinedChart: return "Объединение графиков";
                 case ToolType.Amplifier: return "🔊 Усилитель";
                 case ToolType.Antenna: return "📡 Антенна";
+                case ToolType.TransmittingAntenna: return "Передающая антенна";
+                case ToolType.ReceivingAntenna: return "Принимающая антенна";
                 case ToolType.Channel: return "🌐 Канал связи";
                 case ToolType.Object: return "🎯 Объект (РЛС)";
                 case ToolType.ADC: return "🔢 АЦП";
@@ -1262,6 +1264,43 @@ namespace MathApp.UI
                 AddParameter(blockPanel, "Коэффициент усиления:", _txtGain, ref yPos);
             }
 
+            else if (tool.Type == ToolType.TransmittingAntenna || tool.Type == ToolType.ReceivingAntenna)
+            {
+                var resistance = CreateEngineeringTextBox(FormatEngineering(tool.AntennaResistance));
+                resistance.Leave += (s, e) =>
+                {
+                    double v = ParseEngineering(resistance.Text, tool.AntennaResistance);
+                    if (v > 0 && !double.IsInfinity(v) && !double.IsNaN(v)) tool.AntennaResistance = v;
+                    resistance.Text = FormatEngineering(tool.AntennaResistance);
+                    ParametersChanged?.Invoke(this, EventArgs.Empty);
+                };
+                AddParameter(blockPanel, "Сопротивление (Ом):", resistance, ref yPos);
+                var info = new Label { Location = new Point(10, yPos), Width = 250, Height = 44,
+                    Text = string.IsNullOrEmpty(tool.AntennaCharacteristicPath) ? "H(f) = 1 (тестовый режим)" : System.IO.Path.GetFileName(tool.AntennaCharacteristicPath), AutoEllipsis = true };
+                blockPanel.Controls.Add(info); yPos += 48;
+                var load = new Button { Text = "Загрузить f; Re; Im", Location = new Point(10, yPos), Width = 155, Height = 30 };
+                var reset = new Button { Text = "H = 1", Location = new Point(170, yPos), Width = 80, Height = 30 };
+                blockPanel.Controls.Add(load); blockPanel.Controls.Add(reset); yPos += 35;
+                load.Click += (s, e) =>
+                {
+                    using (var dlg = new OpenFileDialog { Filter = "Характеристика (*.txt;*.csv)|*.txt;*.csv|Все файлы|*.*" })
+                    {
+                        if (dlg.ShowDialog() != DialogResult.OK) return;
+                        try
+                        {
+                            MathApp.Core.AntennaCharacteristic.Load(dlg.FileName);
+                            tool.AntennaCharacteristicPath = dlg.FileName;
+                            info.Text = System.IO.Path.GetFileName(dlg.FileName);
+                            ParametersChanged?.Invoke(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex) { MessageBox.Show(ex.Message, "Характеристика антенны", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
+                reset.Click += (s, e) => { tool.AntennaCharacteristicPath = ""; info.Text = "H(f) = 1 (тестовый режим)"; ParametersChanged?.Invoke(this, EventArgs.Empty); };
+                var hint = new Label { Location = new Point(10, yPos), Width = 250, Height = 40,
+                    Text = "Формат: f (Гц); Re; Im. От 0 до Fs/2. Шаг моделирования — глобальный." };
+                blockPanel.Controls.Add(hint); yPos += 45;
+            }
             // Антенна
             else if (tool.Type == ToolType.Antenna)
             {

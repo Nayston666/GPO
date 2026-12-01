@@ -273,7 +273,10 @@ namespace MathApp.UI
                 if (graphTimeData.ContainsKey(chart.Id) && graphData.ContainsKey(chart.Id) &&
                     graphTimeData[chart.Id].Count > 0 && graphData[chart.Id].Count > 0)
                 {
-                    graph.SetDataDirectly(graphTimeData[chart.Id], graphData[chart.Id]);
+                    if (chart.ComplexHistory.Count == graphData[chart.Id].Count && chart.ComplexHistory.Count > 0)
+                        graph.SetComplexSignal(chart.ComplexHistory, _dt, chart.ComplexHistory.Count * _dt);
+                    else
+                        graph.SetDataDirectly(graphTimeData[chart.Id], graphData[chart.Id]);
                 }
             }
         }
@@ -378,6 +381,10 @@ namespace MathApp.UI
 
                 double min = values.Min();
                 double max = values.Max();
+                var chart = charts.FirstOrDefault(c => c.Id == chartId);
+                var imag = chart != null && chart.ComplexHistory.Count == values.Count && MathApp.Core.AntennaSignal.HasImaginary(chart.ComplexHistory)
+                    ? chart.ComplexHistory.Select(v => v.Imaginary).ToList() : null;
+                if (imag != null) { min = Math.Min(min, imag.Min()); max = Math.Max(max, imag.Max()); }
                 double range = max - min;
                 if (range < 0.001) range = 1;
 
@@ -394,6 +401,23 @@ namespace MathApp.UI
                             g.DrawLine(linePen, prev.Value.X, prev.Value.Y, x, y);
                         prev = new Point((int)x, (int)y);
                     }
+                }
+
+                if (imag != null)
+                {
+                    prev = null;
+                    using (var pen = new Pen(Color.Orange, 1.5f))
+                    {
+                        for (int i = 0; i < imag.Count; i++)
+                        {
+                            float x = left + (float)(i * (right - left) / (double)(imag.Count - 1));
+                            float y = bottom - (float)((imag[i] - min) / range * (bottom - top));
+                            y = Math.Max(top, Math.Min(bottom, y));
+                            if (prev.HasValue) g.DrawLine(pen, prev.Value.X, prev.Value.Y, x, y);
+                            prev = new Point((int)x, (int)y);
+                        }
+                    }
+                    g.DrawString("Re / Im", Font, Brushes.Orange, left + 4, top + 3);
                 }
 
                 using (Font statFont = new Font("Consolas", 7, FontStyle.Regular))

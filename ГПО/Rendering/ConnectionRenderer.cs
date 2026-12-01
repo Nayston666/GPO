@@ -40,10 +40,10 @@ namespace MathApp.Rendering
             g.DrawLines(_connectionPen, path);
 
             // Отображение значения
-            if (conn.CurrentValue.HasValue)
-            {
-                DrawValue(g, conn.CurrentValue.Value, start, end);
-            }
+            if (conn.ComplexCurrentValue.HasValue)
+                DrawValue(g, MathApp.Core.AntennaSignal.Display(conn.ComplexCurrentValue.Value), start, end);
+            else if (conn.CurrentValue.HasValue)
+                DrawValue(g, conn.CurrentValue.Value.ToString("F2"), start, end);
         }
 
         /// <summary>
@@ -95,11 +95,10 @@ namespace MathApp.Rendering
             };
         }
 
-        private static void DrawValue(Graphics g, double value, Point start, Point end)
+        private static void DrawValue(Graphics g, string valueText, Point start, Point end)
         {
             Point mid = new Point((start.X + end.X) / 2, (start.Y + end.Y) / 2 - 20);
 
-            string valueText = value.ToString("F2");
             SizeF textSize = g.MeasureString(valueText, _valueFont);
 
             RectangleF textBg = new RectangleF(
