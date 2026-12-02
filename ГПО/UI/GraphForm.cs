@@ -271,6 +271,7 @@ namespace MathApp.UI
         private const int RightMargin = 26;
         private const int TopMargin = 26;
         private const int BottomMargin = 58;
+        private int _leftMargin = LeftMargin;
 
         private readonly Font _axisFont = new Font("Segoe UI", 8f);
         private readonly Font _infoFont = new Font("Segoe UI", 8f);
@@ -381,6 +382,7 @@ namespace MathApp.UI
             Graphics g = e.Graphics;
             g.Clear(Color.White);
 
+            _leftMargin = LeftMargin;
             Rectangle plot = GetPlotRectangle();
 
             if (plot.Width <= 2 || plot.Height <= 2)
@@ -417,6 +419,15 @@ namespace MathApp.UI
                     yMax = high + margin;
                 }
             }
+
+            // Reserve enough room for engineering-notation tick labels.
+            float widestLabel = 0;
+            foreach (string label in FormatYTicks(yMin, yMax, 8))
+                widestLabel = Math.Max(widestLabel, g.MeasureString(label, _axisFont).Width);
+            _leftMargin = Math.Min(Math.Max(LeftMargin, ClientSize.Width / 3),
+                Math.Max(LeftMargin, (int)Math.Ceiling(widestLabel) + 12));
+            plot = GetPlotRectangle();
+            if (plot.Width <= 2 || plot.Height <= 2) return;
 
             DrawGrid(g, plot, yMin, yMax);
             if (_series.Count > 1)
@@ -479,9 +490,9 @@ namespace MathApp.UI
         private Rectangle GetPlotRectangle()
         {
             return new Rectangle(
-                LeftMargin,
+                _leftMargin,
                 TopMargin,
-                Math.Max(1, ClientSize.Width - LeftMargin - RightMargin),
+                Math.Max(1, ClientSize.Width - _leftMargin - RightMargin),
                 Math.Max(1, ClientSize.Height - TopMargin - BottomMargin));
         }
 
@@ -616,6 +627,7 @@ namespace MathApp.UI
                     plot.Left + plot.Width / 2f - titleSize.Width / 2f,
                     plot.Bottom + 30f);
 
+                string[] yLabels = FormatYTicks(yMin, yMax, yDivisions);
                 for (int i = 0; i <= yDivisions; i++)
                 {
                     float y =
@@ -629,12 +641,7 @@ namespace MathApp.UI
                         plot.Right,
                         y);
 
-                    double value =
-                        yMax -
-                        (yMax - yMin) *
-                        i / yDivisions;
-
-                    string label = FormatY(value);
+                    string label = yLabels[i];
 
                     SizeF size =
                         g.MeasureString(label, _axisFont);
@@ -1209,20 +1216,70 @@ namespace MathApp.UI
         }
 
         /// <summary>
-        /// Y: без принудительного округления до фиксированного количества знаков.
+        /// Формат подписей Y и MIN/MAX: обычные числа или инженерная запись.
         /// </summary>
-        internal static string FormatY(
-            double value)
+        internal static string FormatY(double value)
         {
-            // Округляется только текст на шкале/в MIN-MAX.
-            // Сам сигнал и расчёты не изменяются.
-            return Math.Round(
-                    value,
-                    2,
-                    MidpointRounding.AwayFromZero)
-                .ToString(
-                    "0.##",
-                    CultureInfo.InvariantCulture);
+            return FormatGraphNumber(value, 6);
+        }
+
+        private static string FormatGraphNumber(double value, int digits)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                return value.ToString(CultureInfo.InvariantCulture);
+            if (value == 0.0) return "0";
+
+            double abs = Math.Abs(value);
+            string precision = digits.ToString(CultureInfo.InvariantCulture);
+            string ordinary = value.ToString("G" + precision, CultureInfo.InvariantCulture);
+            if (abs >= 0.01 && abs < 1e6 && ordinary.IndexOf('E') < 0 && ordinary.IndexOf('e') < 0)
+                return ordinary;
+
+            // Start from a rounded scientific representation, then move its
+            // decimal point to obtain an exponent divisible by three. This
+            // also avoids overflow/underflow from scaling extreme doubles.
+            string scientific = value.ToString("E" + (digits - 1).ToString(CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture);
+            int e = scientific.IndexOf('E');
+            int exponent = int.Parse(scientific.Substring(e + 1), CultureInfo.InvariantCulture);
+            int engineeringExponent = (int)Math.Floor(exponent / 3.0) * 3;
+            int decimalPosition = 1 + exponent - engineeringExponent;
+            string mantissa = scientific.Substring(0, e).TrimStart('-').Replace(".", "");
+            if (mantissa.Length < decimalPosition)
+                mantissa = mantissa.PadRight(decimalPosition, '0');
+            if (mantissa.Length > decimalPosition)
+                mantissa = mantissa.Insert(decimalPosition, ".").TrimEnd('0').TrimEnd('.');
+            if (value < 0) mantissa = "-" + mantissa;
+            if (engineeringExponent == 0) return mantissa;
+
+            const string superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+            string power = "";
+            foreach (char c in engineeringExponent.ToString(CultureInfo.InvariantCulture))
+                power += c == '-' ? '⁻' : superscripts[c - '0'];
+            return mantissa + "×10" + power;
+        }
+
+        private static string[] FormatYTicks(double yMin, double yMax, int divisions)
+        {
+            var values = new double[divisions + 1];
+            var labels = new string[divisions + 1];
+            for (int i = 0; i <= divisions; i++)
+                values[i] = yMax - (yMax - yMin) * i / divisions;
+
+            // Increase precision only when neighbouring distinct ticks would
+            // otherwise have the same label (e.g. a small ripple on a DC offset).
+            for (int digits = 6; digits <= 17; digits++)
+            {
+                bool distinct = true;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    labels[i] = FormatGraphNumber(values[i], digits);
+                    if (i > 0 && values[i] != values[i - 1] && labels[i] == labels[i - 1])
+                        distinct = false;
+                }
+                if (distinct) break;
+            }
+            return labels;
         }
     }
 }

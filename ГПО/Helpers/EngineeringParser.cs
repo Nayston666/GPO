@@ -38,92 +38,86 @@ namespace MathApp.Helpers
         /// </summary>
         public static bool TryParse(string input, out double value)
         {
+            return TryParse(input, out value, null);
+        }
+
+        // null: произвольная известная единица; "": безразмерная величина.
+        // В обоих случаях допустимы числа без единиц и отдельные SI-префиксы.
+        public static bool TryParse(string input, out double value, string expectedUnit)
+        {
             value = 0.0;
+            if (string.IsNullOrWhiteSpace(input)) return false;
 
-            if (string.IsNullOrWhiteSpace(input))
-                return false;
-
-            string text = input
-                .Trim()
-                .Replace(',', '.')
-                .Replace('μ', 'u')
-                .Replace('µ', 'u');
-
-            // Формат:
-            // число + необязательный инженерный префикс +
-            // необязательная единица измерения.
-            //
-            // Примеры:
-            // "500 ms" -> number=500, prefix=m, unit=s
-            // "2 kHz"  -> number=2,   prefix=k, unit=Hz
-            // "5 V"    -> number=5,   prefix="", unit=V
-            // "500m"   -> number=500, prefix=m, unit=""
-            var match = Regex.Match(
-                text,
-                @"^\s*" +
-                @"(?<number>[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))(?:[eE][+-]?\d+)?)" +
-                @"\s*" +
-                @"(?<prefix>[pnumkMG]?)" +
-                @"\s*" +
-                @"(?<unit>[A-Za-z°²/Ω]*)" +
-                @"\s*$",
+            string text = input.Trim().Replace(',', '.').Replace('μ', 'u').Replace('µ', 'u');
+            var match = Regex.Match(text,
+                @"^\s*(?<number>[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))(?:[eE][+-]?\d+)?)\s*(?<suffix>[A-Za-z°²/Ω]*(?:\s+[A-Za-z°²/Ω]+)?)\s*$",
                 RegexOptions.CultureInvariant);
-
-            if (!match.Success)
+            if (!match.Success || !double.TryParse(match.Groups["number"].Value,
+                NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
                 return false;
 
-            if (!double.TryParse(
-                match.Groups["number"].Value,
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out double number))
+            string suffix = Regex.Replace(match.Groups["suffix"].Value, @"\s+", "");
+            double multiplier = 1.0;
+            if (suffix.Length != 0)
             {
-                return false;
+                // В поле расстояния "m" означает метры. В безразмерном поле
+                // и в старом API одиночный "m" по-прежнему означает milli.
+                if (expectedUnit != null && UnitMatches(suffix, expectedUnit)) { }
+                else if (TryPrefix(suffix, out multiplier)) { }
+                else if (IsAllowedUnit(suffix, expectedUnit)) { multiplier = 1.0; }
+                else if (suffix.Length > 1 && TryPrefix(suffix.Substring(0, 1), out multiplier) &&
+                         IsAllowedUnit(suffix.Substring(1), expectedUnit))
+                {
+                    if (suffix.Substring(1) == "m²") multiplier *= multiplier;
+                }
+                else return false;
             }
 
-            string prefix = match.Groups["prefix"].Value;
+            double result = number * multiplier;
+            if (double.IsNaN(result) || double.IsInfinity(result)) return false;
+            value = result;
+            return true;
+        }
 
-            double multiplier;
-
+        private static bool TryPrefix(string prefix, out double multiplier)
+        {
             switch (prefix)
             {
-                case "p":
-                    multiplier = 1e-12;
-                    break;
-
-                case "n":
-                    multiplier = 1e-9;
-                    break;
-
-                case "u":
-                    multiplier = 1e-6;
-                    break;
-
-                case "m":
-                    multiplier = 1e-3;
-                    break;
-
-                case "k":
-                    multiplier = 1e3;
-                    break;
-
-                case "M":
-                    multiplier = 1e6;
-                    break;
-
-                case "G":
-                    multiplier = 1e9;
-                    break;
-
-                default:
-                    multiplier = 1.0;
-                    break;
+                case "a": multiplier = 1e-18; return true;
+                case "f": multiplier = 1e-15; return true;
+                case "p": multiplier = 1e-12; return true;
+                case "n": multiplier = 1e-9; return true;
+                case "u": multiplier = 1e-6; return true;
+                case "m": multiplier = 1e-3; return true;
+                case "k": multiplier = 1e3; return true;
+                case "M": multiplier = 1e6; return true;
+                case "G": multiplier = 1e9; return true;
+                case "T": multiplier = 1e12; return true;
+                default: multiplier = 1.0; return false;
             }
+        }
 
-            value = number * multiplier;
+        private static readonly string[] KnownUnits =
+        {
+            "s", "Hz", "V", "m", "m²", "°", "dB", "dB/m", "Ω",
+            "A", "W", "F", "H", "J", "C", "rad", "Pa", "K"
+        };
 
-            return !double.IsNaN(value) &&
-                   !double.IsInfinity(value);
+        private static bool UnitMatches(string unit, string expected)
+        {
+            if (expected == "Hz" || expected == "dB" || expected == "dB/m")
+                return string.Equals(unit, expected, StringComparison.OrdinalIgnoreCase);
+            if (expected == "Ω" && string.Equals(unit, "Ohm", StringComparison.OrdinalIgnoreCase)) return true;
+            if (expected == "°" && string.Equals(unit, "deg", StringComparison.OrdinalIgnoreCase)) return true;
+            return string.Equals(unit, expected, StringComparison.Ordinal);
+        }
+
+        private static bool IsAllowedUnit(string unit, string expected)
+        {
+            if (expected != null) return expected.Length != 0 && UnitMatches(unit, expected);
+            foreach (string known in KnownUnits)
+                if (UnitMatches(unit, known)) return true;
+            return false;
         }
 
         /// <summary>
@@ -143,6 +137,11 @@ namespace MathApp.Helpers
             }
 
             double abs = Math.Abs(value);
+
+            // Для площади префикс относится к длине в квадрате.
+            // Выводим значение в базовых м², чтобы исключить неоднозначность.
+            if (unit == "m²")
+                return value.ToString("G17", CultureInfo.InvariantCulture) + " m²";
 
             // Для времени делаем привычный вывод.
             if (string.Equals(

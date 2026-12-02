@@ -1,0 +1,10 @@
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\bin\Release\UiSmokeTests.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\bin\Release\UiSmokeTests.pdb
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\bin\Release\ГПО.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\bin\Release\ГПО.pdb
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\bin\Release\ГПО.exe.config
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\obj\Release\UiSmokeTests.csproj.AssemblyReference.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\obj\Release\UiSmokeTests.csproj.CoreCompileInputs.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\obj\Release\UiSmokeT.F471B8A1.Up2Date
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\obj\Release\UiSmokeTests.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\UiSmokeTests\obj\Release\UiSmokeTests.pdb

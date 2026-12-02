@@ -184,13 +184,13 @@ namespace MathApp
             if (toolType.Contains("Постоянный сигнал"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Constant, Size = new Size(160, 100), Name = "Постоянный сигнал", Amplitude = 0.0 };
             else if (toolType.Contains("Генератор синусоиды"))
-                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sine, Size = new Size(160, 100), Name = "Синусоида", Frequency = 1.0, Amplitude = 1.0, Phase = 0 };
+                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sine, Size = new Size(160, 100), Name = "Синусоида", Frequency = 100.0, Amplitude = 1.0, Phase = 0, SignalDuration = 0.01 };
             else if (toolType.Contains("Трапециевидный"))
-                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Trapezoid, Size = new Size(160, 100), Name = "Трапеция", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.1, FallTime = 0.1 };
+                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Trapezoid, Size = new Size(160, 100), Name = "Трапеция", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.00025, FallTime = 0.00025 };
             else if (toolType.Contains("Меандр"))
-                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Square, Size = new Size(160, 100), Name = "Меандр", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.01, FallTime = 0.01 };
+                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Square, Size = new Size(160, 100), Name = "Меандр", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.0001, FallTime = 0.0001 };
             else if (toolType.Contains("Треугольный"))
-                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sawtooth, Size = new Size(160, 100), Name = "Треугольный импульс", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.5, FallTime = 0.5 };
+                tool = new MathTool { Position = realPos, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sawtooth, Size = new Size(160, 100), Name = "Треугольный импульс", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.0005, FallTime = 0.0005 };
             else if (toolType.Contains("Единичный"))
                 tool = new MathTool
                 {
@@ -267,6 +267,8 @@ namespace MathApp
                 tool = new MathTool { Position = realPos, Type = ToolType.Antenna, Size = new Size(100, 80), Name = "Антенна", Gain = 10, EffectiveArea = 0.1 };
             else if (toolType.Contains("Канал"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Channel, Size = new Size(100, 80), Name = "Канал", Distance = 1000, Attenuation = 0.01 };
+            else if (toolType == "Объект зондирования")
+                tool = new MathTool { Position = realPos, Type = ToolType.ProbingObject, Size = new Size(175, 95), Name = "Объект зондирования" };
             else if (toolType.Contains("Объект"))
                 tool = new MathTool { Position = realPos, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
 
@@ -320,6 +322,8 @@ if (tool != null)
                     blockRenderer.DrawAntennaTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.Channel)
                     blockRenderer.DrawChannelTool(g, tool, selectedTool);
+                else if (tool.Type == ToolType.ProbingObject)
+                    blockRenderer.DrawProbingObjectTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.Object)
                     blockRenderer.DrawObjectTool(g, tool, selectedTool);
                 else if (tool.Type == ToolType.ADC)
@@ -518,8 +522,8 @@ if (tool != null)
             }
             double samplingRate = 10000;
             double duration = 0.01;
-            EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate);
-            EngineeringParser.TryParse(durationInput.Text, out duration);
+            EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate, "Hz");
+            EngineeringParser.TryParse(durationInput.Text, out duration, "s");
             if (samplingRate <= 0) samplingRate = 10000;
             if (duration <= 0) duration = 0.01;
 
@@ -572,7 +576,7 @@ if (tool != null)
             var graphsWindow = new AllGraphsWindow(charts, graphWindows);
 
             double samplingRate = 10000;
-            EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate);
+            EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate, "Hz");
             if (samplingRate <= 0) samplingRate = 10000;
             graphsWindow.SetTimeStep(1.0 / samplingRate);
 
@@ -886,12 +890,23 @@ if (tool != null)
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning) == DialogResult.Yes;
         }
+        private static IEnumerable<MathTool> EnumerateGeneratorTools(IEnumerable<MathTool> tools)
+        {
+            foreach (var tool in tools)
+            {
+                if (tool.Type == ToolType.Generator) yield return tool;
+                if (tool.Type == ToolType.SubSystem && tool.SubSystemData != null &&
+                    tool.SubSystemData.InternalTools != null)
+                    foreach (var inner in EnumerateGeneratorTools(tool.SubSystemData.InternalTools))
+                        yield return inner;
+            }
+        }
+
         private bool ValidateGeneratorSignalParameters()
         {
             const double eps = 1e-15;
 
-            foreach (var tool in whiteboardTools.Where(
-                t => t.Type == ToolType.Generator))
+            foreach (var tool in EnumerateGeneratorTools(whiteboardTools))
             {
                 if (tool.Waveform == GeneratorWaveform.Constant)
                     continue;
@@ -905,7 +920,7 @@ if (tool != null)
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
 
-                    SelectTool(tool);
+                    if (whiteboardTools.Contains(tool)) SelectTool(tool);
                     return false;
                 }
 
@@ -923,7 +938,7 @@ if (tool != null)
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
 
-                    SelectTool(tool);
+                    if (whiteboardTools.Contains(tool)) SelectTool(tool);
                     return false;
                 }
 
@@ -944,7 +959,7 @@ if (tool != null)
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Warning);
 
-                        SelectTool(tool);
+                        if (whiteboardTools.Contains(tool)) SelectTool(tool);
                         return false;
                     }
                 }
@@ -965,7 +980,7 @@ if (tool != null)
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Warning);
 
-                        SelectTool(tool);
+                        if (whiteboardTools.Contains(tool)) SelectTool(tool);
                         return false;
                     }
 
@@ -979,7 +994,7 @@ if (tool != null)
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Warning);
 
-                        SelectTool(tool);
+                        if (whiteboardTools.Contains(tool)) SelectTool(tool);
                         return false;
                     }
                 }
@@ -995,18 +1010,22 @@ if (tool != null)
             // ---------- 1. Парсинг параметров с ЖЁСТКОЙ проверкой ----------
             double samplingRate, duration;
 
-            if (!EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate) ||
+            if (!EngineeringParser.TryParse(samplingRateInput.Text, out samplingRate, "Hz") ||
                 samplingRate <= 0 || double.IsNaN(samplingRate) || double.IsInfinity(samplingRate))
             {
-                samplingRate = 10000;
-                samplingRateInput.Text = "10000";
+                MessageBox.Show("Введите положительную частоту дискретизации в Гц.",
+                    "Некорректные параметры системы", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                samplingRateInput.Focus();
+                return;
             }
 
-            if (!EngineeringParser.TryParse(durationInput.Text, out duration) ||
+            if (!EngineeringParser.TryParse(durationInput.Text, out duration, "s") ||
                 duration <= 0 || double.IsNaN(duration) || double.IsInfinity(duration))
             {
-                duration = 0.01;
-                durationInput.Text = "0.01";
+                MessageBox.Show("Введите положительную длительность окна в секундах.",
+                    "Некорректные параметры системы", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                durationInput.Focus();
+                return;
             }
 
             double dt = 1.0 / samplingRate;
@@ -1069,7 +1088,7 @@ if (tool != null)
                 calculator.TimeStep = dt;
                 calculator.SimulationDuration = duration;
 
-                if (AntennaSimulation.ContainsAntennas(whiteboardTools))
+                if (AntennaSimulation.ContainsBatchBlocks(whiteboardTools))
                 {
                     AntennaSimulation.Run(calculator, whiteboardTools, connections, totalSamples);
                 }
@@ -1170,11 +1189,11 @@ if (tool != null)
 
             EngineeringParser.TryParse(
                 samplingRateInput.Text,
-                out samplingRate);
+                out samplingRate, "Hz");
 
             EngineeringParser.TryParse(
                 durationInput.Text,
-                out duration);
+                out duration, "s");
 
             if (samplingRate <= 0)
                 samplingRate = 10000;

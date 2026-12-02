@@ -17,9 +17,10 @@ namespace MathApp.Core
             public MathTool Tool; // null = transparent subsystem port
             public Node A, B;
             public Complex[] Values, Spectrum;
+            public ProbingObject Probing;
             public Complex Current, State, Previous;
             public bool Done;
-            public bool Batch => Tool != null && IsAntenna(Tool.Type);
+            public bool Batch => Tool != null && IsBatchBlock(Tool.Type);
             public bool Delay => Tool != null && Tool.Type == ToolType.FeedbackDelay;
             public string Name => Tool == null ? "порт подсистемы" : Tool.Name + " #" + Tool.BlockId;
         }
@@ -43,6 +44,11 @@ namespace MathApp.Core
         public static bool ContainsAntennas(IEnumerable<MathTool> tools)
         {
             return tools.Any(t => IsAntenna(t.Type) || (t.Type == ToolType.SubSystem && t.SubSystemData != null && ContainsAntennas(t.SubSystemData.InternalTools)));
+        }
+        public static bool IsBatchBlock(ToolType t) => IsAntenna(t) || t == ToolType.ProbingObject;
+        public static bool ContainsBatchBlocks(IEnumerable<MathTool> tools)
+        {
+            return tools.Any(t => IsBatchBlock(t.Type) || (t.Type == ToolType.SubSystem && t.SubSystemData != null && ContainsBatchBlocks(t.SubSystemData.InternalTools)));
         }
         public static void ClearWireValues(IEnumerable<MathTool> tools, IEnumerable<Connection> connections)
         {
@@ -125,14 +131,14 @@ namespace MathApp.Core
             } while (added);
             var active = nodes.Values.Where(n => !unavailable.Contains(n)).ToList();
             foreach (var n in unavailable.Where(n => n.Batch && n.A == null))
-                System.Diagnostics.Debug.WriteLine("Пропущена неподключённая антенна: " + n.Name);
+                System.Diagnostics.Debug.WriteLine("Пропущен неподключённый пакетный блок: " + n.Name);
 
             long batchCount = active.Count(n => n.Batch);
             int fftSize = batchCount > 0 ? FourierTransform.NextPowerOfTwo(count) : 0;
             // Estimate arrays (including graph projections and FFT working arrays).
             long bytes = 16L * count * (active.Count + 2L * active.Count(n => n.Tool != null && n.Tool.Type == ToolType.Chart))
                        + 16L * fftSize * (batchCount + 4);
-            if (bytes > 384L * 1024 * 1024) throw new InvalidOperationException("Слишком большой объём данных для расчёта антенн. Уменьшите Fs или время моделирования.");
+            if (bytes > 384L * 1024 * 1024) throw new InvalidOperationException("Слишком большой объём данных для пакетного расчёта. Уменьшите Fs или время моделирования.");
 
             // Validate every cycle before starting any calculation (no partial file writes).
             var stages = new List<List<Node>>();
@@ -164,8 +170,18 @@ namespace MathApp.Core
                     continue;
                 }
                 var batches = remaining.Where(n => n.Batch && (n.A == null || finished.Contains(n.A)) && (n.B == null || finished.Contains(n.B))).ToList();
-                if (batches.Count == 0) throw new InvalidOperationException("Антенна находится в замкнутом контуре. Пакетный FFT в обратной связи пока не поддерживается.");
+                if (batches.Count == 0) throw new InvalidOperationException("Пакетный блок находится в замкнутом контуре. Пакетный FFT в обратной связи пока не поддерживается.");
                 foreach (var n in batches) { stages.Add(new List<Node> { n }); finished.Add(n); }
+            }
+            // Prepare characteristics before any scalar stage changes state or writes files.
+            foreach (var n in active.Where(x => x.Tool != null && x.Tool.Type == ToolType.ProbingObject))
+            {
+                try
+                {
+                    ProbingObject.ValidateTimeStep(dt);
+                    n.Probing = new ProbingObject(n.Tool.ProbingCharacteristicPath);
+                }
+                catch (Exception ex) { throw new InvalidOperationException(n.Name + ": " + ex.Message, ex); }
             }
             foreach (var stage in stages)
             {
@@ -210,7 +226,14 @@ namespace MathApp.Core
             if (n.A == null) throw new InvalidOperationException("Подключите вход: " + n.Name);
             var input = n.A.Values;
             var spectrum = n.A.Spectrum;
-            if (n.Tool.Type == ToolType.TransmittingAntenna)
+            if (n.Tool.Type == ToolType.ProbingObject)
+            {
+                // The source model consumes the actual time samples, not a possibly
+                // longer cached spectrum from a preceding antenna.
+                n.Values = n.Probing.Process(input, dt, out _, out _);
+                n.Spectrum = null;
+            }
+            else if (n.Tool.Type == ToolType.TransmittingAntenna)
                 n.Values = TransmittingAntenna.Process(n.Tool, input, dt, spectrum, out n.Spectrum);
             else n.Values = ReceivingAntenna.Process(n.Tool, input, dt, spectrum, out n.Spectrum);
             foreach (var v in n.Values) Check(n, v);

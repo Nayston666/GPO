@@ -1,0 +1,6 @@
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\obj\Release\CoreIntegrationTests.csproj.AssemblyReference.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\obj\Release\CoreIntegrationTests.csproj.CoreCompileInputs.cache
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\bin\Release\CoreIntegrationTests.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\bin\Release\CoreIntegrationTests.pdb
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\obj\Release\CoreIntegrationTests.exe
+C:\Users\Дмитрий\Desktop\bot\GPO\tests\CoreIntegrationTests\obj\Release\CoreIntegrationTests.pdb

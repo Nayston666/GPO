@@ -164,10 +164,14 @@ namespace MathApp.UI
 
         // ============ ИНЖЕНЕРНЫЙ ПАРСИНГ ============
 
-        private double ParseEngineering(string text, double defaultValue = 0)
+        private double ParseEngineering(string text, double defaultValue = 0, string expectedUnit = null)
         {
-            if (EngineeringParser.TryParse(text, out double result))
+            if (EngineeringParser.TryParse(text, out double result, expectedUnit))
                 return result;
+            MessageBox.Show("Некорректное число или единица измерения." +
+                (string.IsNullOrEmpty(expectedUnit) ? "" : " Ожидается: " + expectedUnit) +
+                " Прежнее значение сохранено.", "Некорректный параметр",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return defaultValue;
         }
 
@@ -221,7 +225,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.Frequency = ParseEngineering(_txtFrequency.Text, _selectedTool.Frequency);
+                _selectedTool.Frequency = ParseEngineering(_txtFrequency.Text, _selectedTool.Frequency, "Hz");
                 _txtFrequency.Text = FormatEngineering(_selectedTool.Frequency, "Hz");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -237,7 +241,7 @@ namespace MathApp.UI
                     0.0,
                     ParseEngineering(
                         _txtDelay.Text,
-                        _selectedTool.Delay));
+                        _selectedTool.Delay, "s"));
 
             _selectedTool.Delay =
                 value;
@@ -262,7 +266,7 @@ namespace MathApp.UI
             double value =
                 ParseEngineering(
                     _txtSignalDuration.Text,
-                    oldValue);
+                    oldValue, "s");
 
             if (value <= 0.0 ||
                 double.IsNaN(value) ||
@@ -279,22 +283,7 @@ namespace MathApp.UI
                 return;
             }
 
-            if (!ValidateGeneratorFronts(
-                    _selectedTool,
-                    value,
-                    _selectedTool.RiseTime,
-                    _selectedTool.FallTime,
-                    out string error))
-            {
-                ShowFrontValidationError(error);
-
-                _txtSignalDuration.Text =
-                    FormatEngineering(
-                        oldValue,
-                        "s");
-
-                return;
-            }
+            // Связанные параметры проверяются перед запуском моделирования.
 
             _selectedTool.SignalDuration = value;
 
@@ -312,7 +301,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.Amplitude = ParseEngineering(_txtAmplitude.Text, _selectedTool.Amplitude);
+                _selectedTool.Amplitude = ParseEngineering(_txtAmplitude.Text, _selectedTool.Amplitude, "V");
                 _txtAmplitude.Text = FormatEngineering(_selectedTool.Amplitude, "V");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -322,7 +311,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.Phase = ParseEngineering(_txtPhase.Text, _selectedTool.Phase);
+                _selectedTool.Phase = ParseEngineering(_txtPhase.Text, _selectedTool.Phase, "°");
                 _txtPhase.Text = FormatEngineering(_selectedTool.Phase, "°");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -333,7 +322,7 @@ namespace MathApp.UI
             {
                 double value = ParseEngineering(
                     _txtStepDuration.Text,
-                    _selectedTool.StepDuration);
+                    _selectedTool.StepDuration, "s");
 
                 value = Math.Max(0.0, value);
 
@@ -349,81 +338,7 @@ namespace MathApp.UI
 
         private double ParseTimeSeconds(string text, double defaultValue)
         {
-            if (string.IsNullOrWhiteSpace(text))
-                return defaultValue;
-
-            string s = text
-                .Trim()
-                .Replace(',', '.')
-                .Replace("μ", "u")
-                .Replace("µ", "u")
-                .Replace(" ", "");
-
-            double multiplier = 1.0;
-
-            if (s.EndsWith("ms", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-3;
-                s = s.Substring(0, s.Length - 2);
-            }
-            else if (s.EndsWith("us", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-6;
-                s = s.Substring(0, s.Length - 2);
-            }
-            else if (s.EndsWith("ns", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-9;
-                s = s.Substring(0, s.Length - 2);
-            }
-            else if (s.EndsWith("ps", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-12;
-                s = s.Substring(0, s.Length - 2);
-            }
-            else if (s.EndsWith("fs", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-15;
-                s = s.Substring(0, s.Length - 2);
-            }
-            else if (s.EndsWith("s", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1.0;
-                s = s.Substring(0, s.Length - 1);
-            }
-            else if (s.EndsWith("m", StringComparison.Ordinal))
-            {
-                multiplier = 1e-3;
-                s = s.Substring(0, s.Length - 1);
-            }
-            else if (s.EndsWith("u", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-6;
-                s = s.Substring(0, s.Length - 1);
-            }
-            else if (s.EndsWith("n", StringComparison.OrdinalIgnoreCase))
-            {
-                multiplier = 1e-9;
-                s = s.Substring(0, s.Length - 1);
-            }
-
-            double number;
-
-            if (!double.TryParse(
-                    s,
-                    System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    out number))
-            {
-                return defaultValue;
-            }
-
-            double result = number * multiplier;
-
-            if (double.IsNaN(result) || double.IsInfinity(result))
-                return defaultValue;
-
-            return result;
+            return ParseEngineering(text, defaultValue, "s");
         }
         private bool ValidateGeneratorFronts(
             MathTool tool,
@@ -516,21 +431,14 @@ namespace MathApp.UI
                 _txtRiseTime.Text,
                 oldValue);
 
-            value = Math.Max(0.0, value);
-
-            if (!ValidateGeneratorFronts(
-                    _selectedTool,
-                    _selectedTool.SignalDuration,
-                    value,
-                    _selectedTool.FallTime,
-                    out string error))
+            if (value < 0.0 || double.IsNaN(value) || double.IsInfinity(value))
             {
-                ShowFrontValidationError(error);
-                _txtRiseTime.Text =
-                    FormatEngineering(oldValue, "s");
+                ShowFrontValidationError("Длительность фронта должна быть неотрицательным конечным числом.");
+                _txtRiseTime.Text = FormatEngineering(oldValue, "s");
                 return;
             }
 
+            // Сумма фронтов проверяется при запуске, а не при редактировании.
             _selectedTool.RiseTime = value;
 
             _txtRiseTime.Text =
@@ -552,21 +460,14 @@ namespace MathApp.UI
                 _txtFallTime.Text,
                 oldValue);
 
-            value = Math.Max(0.0, value);
-
-            if (!ValidateGeneratorFronts(
-                    _selectedTool,
-                    _selectedTool.SignalDuration,
-                    _selectedTool.RiseTime,
-                    value,
-                    out string error))
+            if (value < 0.0 || double.IsNaN(value) || double.IsInfinity(value))
             {
-                ShowFrontValidationError(error);
-                _txtFallTime.Text =
-                    FormatEngineering(oldValue, "s");
+                ShowFrontValidationError("Длительность фронта должна быть неотрицательным конечным числом.");
+                _txtFallTime.Text = FormatEngineering(oldValue, "s");
                 return;
             }
 
+            // Сумма фронтов проверяется при запуске, а не при редактировании.
             _selectedTool.FallTime = value;
 
             _txtFallTime.Text =
@@ -591,7 +492,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.EffectiveArea = ParseEngineering(_txtEffectiveArea.Text, _selectedTool.EffectiveArea);
+                _selectedTool.EffectiveArea = ParseEngineering(_txtEffectiveArea.Text, _selectedTool.EffectiveArea, "m²");
                 _txtEffectiveArea.Text = FormatEngineering(_selectedTool.EffectiveArea, "m²");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -601,7 +502,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.Distance = ParseEngineering(_txtDistance.Text, _selectedTool.Distance);
+                _selectedTool.Distance = ParseEngineering(_txtDistance.Text, _selectedTool.Distance, "m");
                 _txtDistance.Text = FormatEngineering(_selectedTool.Distance, "m");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -611,7 +512,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.Attenuation = ParseEngineering(_txtAttenuation.Text, _selectedTool.Attenuation);
+                _selectedTool.Attenuation = ParseEngineering(_txtAttenuation.Text, _selectedTool.Attenuation, "dB/m");
                 _txtAttenuation.Text = FormatEngineering(_selectedTool.Attenuation, "dB/m");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -621,7 +522,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.RadarCrossSection = ParseEngineering(_txtRadarCrossSection.Text, _selectedTool.RadarCrossSection);
+                _selectedTool.RadarCrossSection = ParseEngineering(_txtRadarCrossSection.Text, _selectedTool.RadarCrossSection, "m²");
                 _txtRadarCrossSection.Text = FormatEngineering(_selectedTool.RadarCrossSection, "m²");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -631,7 +532,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.TimeConstant = ParseEngineering(_txtTimeConstant.Text, _selectedTool.TimeConstant);
+                _selectedTool.TimeConstant = ParseEngineering(_txtTimeConstant.Text, _selectedTool.TimeConstant, "s");
                 _txtTimeConstant.Text = FormatEngineering(_selectedTool.TimeConstant, "s");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -641,7 +542,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.StepSize = ParseEngineering(_txtStepSize.Text, _selectedTool.StepSize);
+                _selectedTool.StepSize = ParseEngineering(_txtStepSize.Text, _selectedTool.StepSize, "s");
                 _txtStepSize.Text = FormatEngineering(_selectedTool.StepSize, "s");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -662,7 +563,7 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.SamplingRate = ParseEngineering(_txtSamplingRate.Text, _selectedTool.SamplingRate);
+                _selectedTool.SamplingRate = ParseEngineering(_txtSamplingRate.Text, _selectedTool.SamplingRate, "Hz");
                 _txtSamplingRate.Text = FormatEngineering(_selectedTool.SamplingRate, "Hz");
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -672,7 +573,15 @@ namespace MathApp.UI
         {
             if (_selectedTool != null)
             {
-                _selectedTool.ReferenceVoltage = ParseEngineering(_txtReferenceVoltage.Text, _selectedTool.ReferenceVoltage);
+                double v = ParseEngineering(_txtReferenceVoltage.Text, _selectedTool.ReferenceVoltage, "V");
+                if (v <= 0.0 || double.IsNaN(v) || double.IsInfinity(v))
+                {
+                    MessageBox.Show("Опорное напряжение должно быть больше нуля.",
+                        "Некорректный параметр АЦП", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _txtReferenceVoltage.Text = FormatEngineering(_selectedTool.ReferenceVoltage, "V");
+                    return;
+                }
+                _selectedTool.ReferenceVoltage = v;
                 _txtReferenceVoltage.Text = FormatEngineering(_selectedTool.ReferenceVoltage, "V");
                 _selectedTool.QuantizationStep = _selectedTool.ReferenceVoltage / Math.Pow(2, _selectedTool.BitResolution);
                 ParametersChanged?.Invoke(this, EventArgs.Empty);
@@ -838,6 +747,7 @@ namespace MathApp.UI
                 case ToolType.TransmittingAntenna: return "Передающая антенна";
                 case ToolType.ReceivingAntenna: return "Принимающая антенна";
                 case ToolType.Channel: return "🌐 Канал связи";
+                case ToolType.ProbingObject: return "Объект зондирования";
                 case ToolType.Object: return "🎯 Объект (РЛС)";
                 case ToolType.ADC: return "🔢 АЦП";
                 case ToolType.NonlinearFirstOrderFilter:
@@ -1269,7 +1179,7 @@ namespace MathApp.UI
                 var resistance = CreateEngineeringTextBox(FormatEngineering(tool.AntennaResistance));
                 resistance.Leave += (s, e) =>
                 {
-                    double v = ParseEngineering(resistance.Text, tool.AntennaResistance);
+                    double v = ParseEngineering(resistance.Text, tool.AntennaResistance, "Ω");
                     if (v > 0 && !double.IsInfinity(v) && !double.IsNaN(v)) tool.AntennaResistance = v;
                     resistance.Text = FormatEngineering(tool.AntennaResistance);
                     ParametersChanged?.Invoke(this, EventArgs.Empty);
@@ -1317,6 +1227,39 @@ namespace MathApp.UI
                 _txtAttenuation.Text = FormatEngineering(tool.Attenuation, "dB/m");
                 AddParameter(blockPanel, "Расстояние (м):", _txtDistance, ref yPos);
                 AddParameter(blockPanel, "Затухание (дБ/м):", _txtAttenuation, ref yPos);
+            }
+
+            // Нелинейное рассеяние по модели разработчика.
+            else if (tool.Type == ToolType.ProbingObject)
+            {
+                var parameters = new Label { Location = new Point(10, yPos), Width = 250, Height = 62,
+                    Text = "τ = 0,57 нс; a₂ = 3,72e-5\nОпорная Fs = 16 ГГц\nВход: e(t), В/м; выход: εm(t), В" };
+                blockPanel.Controls.Add(parameters); yPos += 65;
+                var info = new Label { Location = new Point(10, yPos), Width = 250, Height = 38,
+                    Text = string.IsNullOrEmpty(tool.ProbingCharacteristicPath) ? "Hn: встроенная Hnn.txt" : System.IO.Path.GetFileName(tool.ProbingCharacteristicPath), AutoEllipsis = true };
+                blockPanel.Controls.Add(info); yPos += 40;
+                var load = new Button { Text = "Загрузить Hn", Location = new Point(10, yPos), Width = 120, Height = 30 };
+                var reset = new Button { Text = "Исходная Hn", Location = new Point(135, yPos), Width = 120, Height = 30 };
+                blockPanel.Controls.Add(load); blockPanel.Controls.Add(reset); yPos += 34;
+                load.Click += (s, e) =>
+                {
+                    using (var dlg = new OpenFileDialog { Filter = "Характеристика (*.txt;*.csv)|*.txt;*.csv|Все файлы (*.*)|*.*" })
+                    {
+                        if (dlg.ShowDialog() != DialogResult.OK) return;
+                        try
+                        {
+                            new MathApp.Core.ProbingObject(dlg.FileName);
+                            tool.ProbingCharacteristicPath = dlg.FileName;
+                            info.Text = System.IO.Path.GetFileName(dlg.FileName);
+                            ParametersChanged?.Invoke(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex) { MessageBox.Show(ex.Message, "Характеристика объекта", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    }
+                };
+                reset.Click += (s, e) => { tool.ProbingCharacteristicPath = ""; info.Text = "Hn: встроенная Hnn.txt"; ParametersChanged?.Invoke(this, EventArgs.Empty); };
+                var hint = new Label { Location = new Point(10, yPos), Width = 250, Height = 66,
+                    Text = "Hn: Re; Im на равномерной сетке 0–8 ГГц. Для эталона: Fs = 16 ГГц, окно 512 нс. График — временной." };
+                blockPanel.Controls.Add(hint); yPos += 70;
             }
 
             // Объект

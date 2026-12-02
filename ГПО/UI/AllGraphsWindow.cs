@@ -355,7 +355,7 @@ namespace MathApp.UI
                 int left = 40;
                 int right = box.Width - 10;
                 int top = 20;
-                int bottom = box.Height - 30;
+                int bottom = box.Height - 44;
 
                 if (right <= left || bottom <= top) { box.Image = bmp; return; }
 
@@ -420,18 +420,24 @@ namespace MathApp.UI
                     g.DrawString("Re / Im", Font, Brushes.Orange, left + 4, top + 3);
                 }
 
-                using (Font statFont = new Font("Consolas", 7, FontStyle.Regular))
+                using (Font statFont = new Font("Segoe UI", 7, FontStyle.Regular))
+                using (var statFormat = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString($"Мин: {min:F3}", statFont, Brushes.LightGreen, left, bottom + 5);
-                    g.DrawString($"Макс: {max:F3}", statFont, Brushes.LightGreen, left + 70, bottom + 5);
-                    g.DrawString($"Точек: {values.Count}", statFont, Brushes.LightGreen, left + 140, bottom + 5);
+                    float columnWidth = (box.Width - 10f) / 2f;
+                    float rowHeight = Math.Max(12f, statFont.GetHeight(g) + 1f);
+                    string minText = "Мин: " + SignalGraphPanel.FormatY(min);
+                    string maxText = "Макс: " + SignalGraphPanel.FormatY(max);
+                    g.DrawString(minText, statFont, Brushes.LightGreen, new RectangleF(5, bottom + 3, columnWidth, rowHeight), statFormat);
+                    g.DrawString(maxText, statFont, Brushes.LightGreen, new RectangleF(5 + columnWidth, bottom + 3, columnWidth, rowHeight), statFormat);
+                    g.DrawString($"Точек: {values.Count}", statFont, Brushes.LightGreen, new RectangleF(5, bottom + 3 + rowHeight, columnWidth, rowHeight), statFormat);
                     if (values.Count > 0)
-                        g.DrawString($"Посл: {values[values.Count - 1]:F3}", statFont, Brushes.Yellow, left + 210, bottom + 5);
+                        g.DrawString("Посл: " + SignalGraphPanel.FormatY(values[values.Count - 1]), statFont, Brushes.Yellow,
+                            new RectangleF(5 + columnWidth, bottom + 3 + rowHeight, columnWidth, rowHeight), statFormat);
                 }
 
                 using (Font axisFont = new Font("Segoe UI", 7, FontStyle.Bold))
                 {
-                    g.DrawString("Отсчёты", axisFont, Brushes.Gray, right - 40, bottom + 5);
+                    g.DrawString("Отсчёты", axisFont, Brushes.Gray, right - 40, bottom + 30);
                     g.DrawString("Амплитуда (В)", axisFont, Brushes.Gray, 5, top + 5);
                 }
             }

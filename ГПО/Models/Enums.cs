@@ -41,7 +41,8 @@ namespace MathApp.Models
         FeedbackDelay,  // Обратная связь: задержка в один отсчёт
         CombinedChart,  // Наложение ранее рассчитанных графиков
         TransmittingAntenna,
-        ReceivingAntenna
+        ReceivingAntenna,
+        ProbingObject
     }
 
     public enum InputType

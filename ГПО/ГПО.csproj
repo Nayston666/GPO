@@ -86,6 +86,10 @@
     <Compile Include="Core\AntennaCharacteristic.cs" />
     <Compile Include="Core\AntennaSimulation.cs" />
     <Compile Include="Core\FourierTransform.cs" />
+    <Compile Include="Core\ProbingObject.cs" />
+    <EmbeddedResource Include="Data\ProbingHnn.txt">
+      <LogicalName>MathApp.Data.ProbingHnn.txt</LogicalName>
+    </EmbeddedResource>
     <Compile Include="Core\ReceivingAntenna.cs" />
     <Compile Include="Core\TransmittingAntenna.cs" />
     <Compile Include="Core\ConnectionManager.cs" />

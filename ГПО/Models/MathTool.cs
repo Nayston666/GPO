@@ -47,8 +47,8 @@ namespace MathApp.Models
         public double SignalDuration { get; set; } = 0.001;
 
         public double Phase { get; set; } = 0.0;
-        public double RiseTime { get; set; } = 0.1;
-        public double FallTime { get; set; } = 0.1;
+        public double RiseTime { get; set; } = 0.00025;
+        public double FallTime { get; set; } = 0.00025;
         public double StepDuration { get; set; } = 0.001;
 
         // Обратная связь (один временной шаг)
@@ -69,6 +69,9 @@ namespace MathApp.Models
         // Объект
         public double RadarCrossSection { get; set; } = 1.0;
         public double TimeConstant { get; set; } = 0.1;
+
+        // Объект зондирования: пустой путь означает встроенную Hn из модели автора.
+        public string ProbingCharacteristicPath { get; set; } = "";
 
         // АЦП
         public int BitResolution { get; set; } = 12;

@@ -550,6 +550,11 @@ namespace MathApp.Core
 
                 case ToolType.ADC:
                     {
+                        if (tool.ReferenceVoltage <= 0.0 || double.IsNaN(tool.ReferenceVoltage) ||
+                            double.IsInfinity(tool.ReferenceVoltage))
+                            throw new InvalidOperationException("АЦП: опорное напряжение должно быть положительным конечным числом.");
+                        if (tool.BitResolution < 1 || tool.BitResolution > 24)
+                            throw new InvalidOperationException("АЦП: разрядность должна быть от 1 до 24.");
                         int levels = (int)Math.Pow(2, tool.BitResolution);
                         double norm = input / tool.ReferenceVoltage;
                         norm = Math.Max(-1.0, Math.Min(1.0, norm));

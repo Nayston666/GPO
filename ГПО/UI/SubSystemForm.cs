@@ -373,13 +373,13 @@ namespace MathApp.UI
             if (type.Contains("Файловый")) return new MathTool { Position = position, Type = ToolType.Operation, Size = new Size(160, 100), Operation = MathOperation.FileIO, Name = "Файловый ввод/вывод", IsReading = true, FileData = new List<double>() };
             if (type.Contains("Постоянный сигнал"))
                 return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Constant, Size = new Size(160, 100), Name = "Постоянный сигнал", Amplitude = 0.0 };
-            if (type.Contains("Генератор синусоиды")) return new MathTool { Position = position, Type = ToolType.Generator, Size = new Size(160, 100), Name = "Синусоида", Frequency = 1.0, Amplitude = 1.0, Phase = 0 };
+            if (type.Contains("Генератор синусоиды")) return new MathTool { Position = position, Type = ToolType.Generator, Size = new Size(160, 100), Name = "Синусоида", Frequency = 100.0, Amplitude = 1.0, Phase = 0, SignalDuration = 0.01 };
             if (type.Contains("Трапециевидный"))
-                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Trapezoid, Size = new Size(160, 100), Name = "Трапеция", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.1, FallTime = 0.1 };
+                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Trapezoid, Size = new Size(160, 100), Name = "Трапеция", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.00025, FallTime = 0.00025 };
             if (type.Contains("Меандр"))
-                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Square, Size = new Size(160, 100), Name = "Меандр", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.01, FallTime = 0.01 };
+                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Square, Size = new Size(160, 100), Name = "Меандр", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.0001, FallTime = 0.0001 };
             if (type.Contains("Треугольный"))
-                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sawtooth, Size = new Size(160, 100), Name = "Треугольный импульс", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.5, FallTime = 0.5 };
+                return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Sawtooth, Size = new Size(160, 100), Name = "Треугольный импульс", Frequency = 1.0, Amplitude = 1.0, RiseTime = 0.0005, FallTime = 0.0005 };
             if (type.Contains("Единичный"))
                 return new MathTool { Position = position, Type = ToolType.Generator, Waveform = GeneratorWaveform.Step, Size = new Size(160, 100), Name = "Единичный сигнал", Amplitude = 1.0, SignalDuration = 0.001, StepDuration = 0.001 };
             if (type.Contains("Нелинейный фильтр"))
@@ -395,6 +395,7 @@ namespace MathApp.UI
                 return new MathTool { Position = position, Type = type == "Передающая антенна" ? ToolType.TransmittingAntenna : ToolType.ReceivingAntenna, Size = new Size(180, 95), Name = type };
             if (type.Contains("Антенна")) return new MathTool { Position = position, Type = ToolType.Antenna, Size = new Size(100, 80), Name = "Антенна", Gain = 10, EffectiveArea = 0.1 };
             if (type.Contains("Канал")) return new MathTool { Position = position, Type = ToolType.Channel, Size = new Size(100, 80), Name = "Канал", Distance = 1000, Attenuation = 0.01 };
+            if (type == "Объект зондирования") return new MathTool { Position = position, Type = ToolType.ProbingObject, Size = new Size(175, 95), Name = type };
             if (type.Contains("Объект")) return new MathTool { Position = position, Type = ToolType.Object, Size = new Size(100, 80), Name = "Объект", RadarCrossSection = 1, TimeConstant = 1.0 };
             if (type.Contains("АЦП")) return new MathTool { Position = position, Type = ToolType.ADC, Size = new Size(100, 80), Name = "АЦП", BitResolution = 12, SamplingRate = 10000, QuantizationStep = 0.001, DynamicRange = 120, ReferenceVoltage = 5.0 };
             return null;
@@ -455,6 +456,7 @@ namespace MathApp.UI
                 case ToolType.ReceivingAntenna:
                 case ToolType.Antenna: _blockRenderer.DrawAntennaTool(g, tool, _selectedTool); break;
                 case ToolType.Channel: _blockRenderer.DrawChannelTool(g, tool, _selectedTool); break;
+                case ToolType.ProbingObject: _blockRenderer.DrawProbingObjectTool(g, tool, _selectedTool); break;
                 case ToolType.Object: _blockRenderer.DrawObjectTool(g, tool, _selectedTool); break;
                 case ToolType.ADC: _blockRenderer.DrawADCTool(g, tool, _selectedTool); break;
                 default: _blockRenderer.DrawMathTool(g, tool, _selectedTool); break;

@@ -339,6 +339,24 @@ namespace MathApp.Rendering
             g.DrawString("ОБЪЕКТ", _nameFont, Brushes.Black, rect.X + rect.Width / 2 - 25, rect.Y + rect.Height / 2 - 8);
         }
 
+        public void DrawProbingObjectTool(Graphics g, MathTool tool, MathTool selectedTool)
+        {
+            Rectangle rect = new Rectangle(tool.Position, tool.Size);
+            DrawShadow(g, rect);
+            using (var brush = new SolidBrush(Color.FromArgb(250, 250, 255)))
+                g.FillRectangle(brush, rect);
+            using (var pen = new Pen(selectedTool == tool ? Color.FromArgb(0, 120, 215) : Color.FromArgb(180, 180, 180), selectedTool == tool ? 2 : 1))
+                g.DrawRectangle(pen, rect);
+            DrawBlockId(g, rect, tool.BlockId);
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                g.DrawString("εm(t)", _iconFont, Brushes.DarkBlue,
+                    new RectangleF(rect.X, rect.Y + 13, rect.Width, 40), sf);
+                g.DrawString("Объект зондирования", _nameFont, Brushes.Black,
+                    new RectangleF(rect.X + 3, rect.Y + 55, rect.Width - 6, 28), sf);
+            }
+        }
+
         public void DrawADCTool(Graphics g, MathTool tool, MathTool selectedTool)
         {
             Rectangle rect = new Rectangle(tool.Position, tool.Size);

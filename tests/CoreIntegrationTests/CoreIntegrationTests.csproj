@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{BF542BC3-FC88-412C-97F1-5D605E5E65B3}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CoreIntegrationTests</RootNamespace>
+    <AssemblyName>CoreIntegrationTests</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <OutputPath>bin\Release\</OutputPath>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <DefineConstants>TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="TestHarness.cs" />
+    <Compile Include="..\..\ГПО\Core\CalculationEngine.cs"><Link>Source\CalculationEngine.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\AntennaCharacteristic.cs"><Link>Source\AntennaCharacteristic.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\AntennaSimulation.cs"><Link>Source\AntennaSimulation.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\ConnectionManager.cs"><Link>Source\ConnectionManager.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\FourierTransform.cs"><Link>Source\FourierTransform.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\ReceivingAntenna.cs"><Link>Source\ReceivingAntenna.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Core\TransmittingAntenna.cs"><Link>Source\TransmittingAntenna.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\SignalGenerator.cs"><Link>Source\SignalGenerator.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Helpers\EngineeringParser.cs"><Link>Source\EngineeringParser.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Models\Connection.cs"><Link>Source\Connection.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Models\Enums.cs"><Link>Source\Enums.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Models\MathTool.cs"><Link>Source\MathTool.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Models\SubSystemData.cs"><Link>Source\SubSystemData.cs</Link></Compile>
+    <Compile Include="..\..\ГПО\Models\SubSystemModels.cs"><Link>Source\SubSystemModels.cs</Link></Compile>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
